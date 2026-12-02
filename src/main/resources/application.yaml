@@ -1,3 +1,54 @@
 spring:
   application:
-    name: vankoo-iam-service
+    name: iam-service # Este nombre usará Eureka para registrar el servicio, por lo que debe ser en minúsculas y sin espacios
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE}
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: false # En vez de mostrar las consultas SQL, preferimos usar el log de Hibernate para tener más control sobre el formato y la información que se muestra
+    hibernate:
+      naming:
+        physical-strategy: com.liquilabs.vankoo.iam.infrastructure.persistence.jpa.configuration.strategy.SnakeCaseWithPluralizedTablePhysicalNamingStrategy
+    open-in-view: false # Desactiva el Open Session in View para evitar problemas de Lazy Loading en la capa de presentación
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+documentation:
+  application:
+    title: @project.name@
+    description: @project.description@
+    version: @project.version@
+
+authorization:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration:
+      days: ${JWT_EXPIRATION_DAYS}
+  password-reset:
+    expiration:
+      # Corto a propósito: un enlace de recuperación se reenvía, se queda en la bandeja
+      # y sobrevive al momento en que hacía falta.
+      minutes: ${PASSWORD_RESET_EXPIRATION_MINUTES:30}
+    cleanup:
+      cron: ${PASSWORD_RESET_CLEANUP_CRON:0 0 * * * *} # Cada hora en punto
+
+mail:
+  # smtp (por defecto: Mailpit en local) o acs (Azure Communication Services por su
+  # API REST, con la cadena de conexión del recurso).
+  provider: ${MAIL_PROVIDER:smtp}
+  acs:
+    connection-string: ${ACS_CONNECTION_STRING:}
+  from: ${MAIL_FROM:Vankoo <no-reply@vankoo.dev>}
+  password-reset:
+    # A dónde apunta el enlace del correo. Son configuración y no constantes porque
+    # cambian por entorno, y el segundo desaparecerá el día que la web tenga un
+    # dominio propio con App Links.
+    web-url: ${PASSWORD_RESET_WEB_URL}
+    mobile-url: ${PASSWORD_RESET_MOBILE_URL}
+
+scalar:
+  enabled: true
+  theme: kepler
